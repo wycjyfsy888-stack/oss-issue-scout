@@ -2,18 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-import sys
 
 import pytest
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
-import scout  # noqa: E402
+import scout
 
 FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "mock_issues.json"
 
@@ -136,7 +130,7 @@ class TestScoringAndRanking:
             "updated_at": "2020-01-01T00:00:00Z",
             "body": "Plain text without code blocks.",
         }
-        ref = datetime(2026, 12, 12, tzinfo=timezone.utc)
+        ref = datetime(2026, 12, 12, tzinfo=UTC)
         scored = scout.score_issue(base_issue, repo="sympy/sympy", reference_time=ref)
         assert scored.score == expected_bonus
 

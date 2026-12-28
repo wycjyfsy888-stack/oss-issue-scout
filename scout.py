@@ -4,17 +4,18 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
-from datetime import datetime, timezone
+import http.client
 import json
 import os
-from pathlib import Path
 import re
 import sys
-from typing import Callable, Iterable, Optional, Sequence
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
 DEFAULT_REPOS: tuple[str, ...] = ("networkx/networkx", "sympy/sympy")
 CURATED_PURE_PYTHON_REPOS: tuple[str, ...] = (
@@ -122,7 +123,7 @@ class ScoredIssue:
     summary: str
 
 
-def parse_github_datetime(value: Optional[str]) -> Optional[datetime]:
+def parse_github_datetime(value: str | None) -> datetime | None:
     """Parse an ISO-8601 timestamp returned by GitHub REST API into UTC datetime."""
     if not value or not value.strip():
         return None
@@ -134,11 +135,11 @@ def parse_github_datetime(value: Optional[str]) -> Optional[datetime]:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
-def extract_label_names(raw_labels: Optional[Sequence[object]]) -> list[str]:
+def extract_label_names(raw_labels: Sequence[object] | None) -> list[str]:
     """Extract clean label names from GitHub API label dicts or plain strings."""
     if not raw_labels:
         return []
@@ -161,7 +162,7 @@ def normalize_label(label: str) -> str:
     return re.sub(r"\s+", " ", lowered)
 
 
-def detect_code_block(body: Optional[str]) -> bool:
+def detect_code_block(body: str | None) -> bool:
     """Return True if the Markdown body contains a reproduction code block."""
     if not body or not body.strip():
         return False
@@ -183,13 +184,10 @@ def detect_code_block(body: Optional[str]) -> bool:
         return True
 
     # 4-space or tab indented code block preceded by start-of-body or blank line (excluding nested lists)
-    if re.search(r"(?:^|\n\s*\n)(?: {4}|\t)(?![-*+]\s|\d+\.\s)\S+", body):
-        return True
-
-    return False
+    return bool(re.search(r"(?:^|\n\s*\n)(?: {4}|\t)(?![-*+]\s|\d+\.\s)\S+", body))
 
 
-def extract_one_line_summary(title: str, body: Optional[str], max_len: int = 110) -> str:
+def extract_one_line_summary(title: str, body: str | None, max_len: int = 110) -> str:
     """Extract a concise one-line human-readable summary from issue body or title."""
     clean_title = re.sub(r"\s+", " ", (title or "").strip())
 
@@ -261,12 +259,10 @@ def is_open_non_pr_issue(issue: dict) -> bool:
     """Return True only if the item is an open GitHub Issue (not closed and not a PR)."""
     if str(issue.get("state", "")).lower() != "open":
         return False
-    if issue.get("pull_request"):
-        return False
-    return True
+    return not issue.get("pull_request")
 
 
-def has_active_pr_in_timeline(timeline_events: Optional[ Iterable[dict] ]) -> bool:
+def has_active_pr_in_timeline(timeline_events: Iterable[dict] | None) -> bool:
     """Inspect GitHub issue timeline events to see if any open Pull Request is linked."""
     if not timeline_events:
         return False
@@ -303,10 +299,7 @@ def has_inline_active_pr(issue: dict) -> bool:
                 return True
 
     inline_timeline = issue.get("timeline_events")
-    if isinstance(inline_timeline, list) and has_active_pr_in_timeline(inline_timeline):
-        return True
-
-    return False
+    return isinstance(inline_timeline, list) and has_active_pr_in_timeline(inline_timeline)
 
 
 def extract_referenced_issues_from_open_prs(open_prs: Iterable[dict], repo: str) -> set[int]:
@@ -358,11 +351,12 @@ def resolve_gh_cli_token() -> str:
             text=True,
             encoding="utf-8",
             timeout=10,
+            check=False,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if res.returncode == 0:
             return res.stdout.strip()
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return ""
     return ""
 
@@ -370,14 +364,14 @@ def resolve_gh_cli_token() -> str:
 def score_issue(
     issue: dict,
     repo: str = "",
-    reference_time: Optional[datetime] = None,
+    reference_time: datetime | None = None,
     *,
     extended_signals: bool = False,
 ) -> ScoredIssue:
     """Calculate recommendation score, human-readable reasons, and summary for an issue."""
-    ref_time = reference_time or datetime.now(timezone.utc)
+    ref_time = reference_time or datetime.now(UTC)
     if ref_time.tzinfo is None:
-        ref_time = ref_time.replace(tzinfo=timezone.utc)
+        ref_time = ref_time.replace(tzinfo=UTC)
 
     labels = extract_label_names(issue.get("labels"))
     norm_labels = [normalize_label(lbl) for lbl in labels]
@@ -492,13 +486,13 @@ def _infer_repo_from_issue(issue: dict) -> str:
 def filter_and_rank_issues(
     issues: Iterable[dict],
     repo: str = "",
-    reference_time: Optional[datetime] = None,
-    has_active_pr_fn: Optional[Callable[[dict], bool]] = None,
-    limit: Optional[int] = None,
+    reference_time: datetime | None = None,
+    has_active_pr_fn: Callable[[dict], bool] | None = None,
+    limit: int | None = None,
     *,
     exclude_assigned: bool = False,
     extended_signals: bool = False,
-    exclude_numbers: Optional[set[int]] = None,
+    exclude_numbers: set[int] | None = None,
 ) -> list[ScoredIssue]:
     """Filter to open issues without active PRs, score them, and sort descending."""
     if limit is not None and limit <= 0:
@@ -547,7 +541,7 @@ class GitHubClient:
 
     def __init__(
         self,
-        token: Optional[str] = None,
+        token: str | None = None,
         base_url: str = GITHUB_API_BASE,
         timeout: float = 15.0,
         *,
@@ -560,7 +554,7 @@ class GitHubClient:
         self.token = resolved
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        self.rate_limit_remaining: Optional[int] = None
+        self.rate_limit_remaining: int | None = None
 
     def build_headers(self, include_auth: bool = True) -> dict[str, str]:
         """Build standard GitHub REST API v3 request headers."""
@@ -573,7 +567,7 @@ class GitHubClient:
             headers["Authorization"] = f"Bearer {self.token}"
         return headers
 
-    def get_json(self, path: str, params: Optional[dict[str, object]] = None) -> object:
+    def get_json(self, path: str, params: dict[str, object] | None = None) -> object:
         """Perform an HTTP GET request to GitHub REST API and decode JSON response."""
         url = path if path.startswith("http") else f"{self.base_url}/{path.lstrip('/')}"
         if params:
@@ -600,7 +594,7 @@ class GitHubClient:
             err_body = ""
             try:
                 err_body = exc.read().decode("utf-8", errors="replace")
-            except Exception:
+            except (OSError, http.client.HTTPException):
                 err_body = str(exc.reason)
 
             # If provided token is invalid/expired, fall back gracefully to anonymous request once
@@ -698,11 +692,11 @@ def scout_repository(
     client: GitHubClient,
     repo: str,
     limit: int = 10,
-    reference_time: Optional[datetime] = None,
+    reference_time: datetime | None = None,
     *,
     exclude_assigned: bool = False,
     extended_signals: bool = False,
-    exclude_numbers: Optional[set[int]] = None,
+    exclude_numbers: set[int] | None = None,
 ) -> list[ScoredIssue]:
     """Fetch, filter, and rank up to `limit` high-potential open issues for one repository."""
     if limit <= 0:
@@ -713,11 +707,14 @@ def scout_repository(
 
     # Fetch page 2 only if page 1 was full of PRs and yielded fewer open issues than limit
     open_non_pr_count = sum(1 for item in raw_items if isinstance(item, dict) and is_open_non_pr_issue(item))
-    if open_non_pr_count < limit and len(raw_items) == per_page:
-        if client.token or (client.rate_limit_remaining is None or client.rate_limit_remaining > limit + 5):
-            raw_items.extend(client.fetch_open_issues(repo, per_page=per_page, page=2))
+    if (
+        open_non_pr_count < limit
+        and len(raw_items) == per_page
+        and (client.token or client.rate_limit_remaining is None or client.rate_limit_remaining > limit + 5)
+    ):
+        raw_items.extend(client.fetch_open_issues(repo, per_page=per_page, page=2))
 
-    fallback_linked_issues: Optional[set[int]] = None
+    fallback_linked_issues: set[int] | None = None
     rate_limit_exhausted = False
 
     def check_remote_active_pr(issue: dict) -> bool:
@@ -770,20 +767,20 @@ def scout_repository(
 def scout_repositories(
     repos: Sequence[str] = DEFAULT_REPOS,
     per_repo_limit: int = 10,
-    token: Optional[str] = None,
-    client: Optional[GitHubClient] = None,
-    reference_time: Optional[datetime] = None,
+    token: str | None = None,
+    client: GitHubClient | None = None,
+    reference_time: datetime | None = None,
     *,
     exclude_assigned: bool = False,
     extended_signals: bool = False,
     skip_restricted_repos: bool = False,
-    exclude_by_repo: Optional[dict[str, set[int]]] = None,
+    exclude_by_repo: dict[str, set[int]] | None = None,
     continue_on_error: bool = False,
 ) -> list[ScoredIssue]:
     """Scout multiple GitHub repositories and return globally sorted ScoredIssue results."""
     gh = client or GitHubClient(token=token)
     all_results: list[ScoredIssue] = []
-    last_error: Optional[Exception] = None
+    last_error: Exception | None = None
     attempted = 0
     succeeded = 0
 
@@ -835,11 +832,11 @@ def scout_repositories(
 
 def render_shortlist_markdown(
     issues: Sequence[ScoredIssue],
-    repos: Optional[Sequence[str]] = None,
-    generated_at: Optional[datetime] = None,
+    repos: Sequence[str] | None = None,
+    generated_at: datetime | None = None,
 ) -> str:
     """Render ranked ScoredIssue items into a clean `shortlist.md` document."""
-    ts = (generated_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    ts = (generated_at or datetime.now(UTC)).astimezone(UTC)
     repo_list_str = ", ".join(f"`{r}`" for r in repos) if repos else "默认仓库列表"
 
     lines: list[str] = [
@@ -880,8 +877,8 @@ def render_shortlist_markdown(
 def export_shortlist(
     issues: Sequence[ScoredIssue],
     output_path: str | Path = "shortlist.md",
-    repos: Optional[Sequence[str]] = None,
-    generated_at: Optional[datetime] = None,
+    repos: Sequence[str] | None = None,
+    generated_at: datetime | None = None,
 ) -> Path:
     """Write rendered shortlist Markdown to `output_path` and return the Path."""
     out = Path(output_path)
@@ -891,7 +888,7 @@ def export_shortlist(
     return out
 
 
-def parse_repo_args(raw_repos: Optional[Sequence[str]]) -> list[str]:
+def parse_repo_args(raw_repos: Sequence[str] | None) -> list[str]:
     """Normalize space- or comma-separated owner/repo arguments."""
     if not raw_repos:
         return list(DEFAULT_REPOS)
@@ -964,7 +961,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point."""
     parser = build_arg_parser()
     args = parser.parse_args(argv)
