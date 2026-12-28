@@ -302,6 +302,94 @@ class TestEnhancedScreeningFeatures:
         assert scout.repo_accepts_external_prs(open_repo) is True
         assert scout.repo_accepts_external_prs(too_few) is True
 
+    def test_extended_signals_penalize_meta_and_env_noise(self, ref_time: datetime) -> None:
+        roadmap = {
+            "number": 678,
+            "title": "🚀 Roadmap",
+            "state": "open",
+            "labels": [],
+            "comments": 5,
+            "updated_at": "2026-12-10T00:00:00Z",
+            "body": "Tracking roadmap items.",
+        }
+        wsl_bug = {
+            "number": 6678,
+            "title": "Matplotlib crash in Win10 WSL environment",
+            "state": "open",
+            "labels": [{"name": "type: bug"}, {"name": "platform: windows"}],
+            "comments": 3,
+            "updated_at": "2026-12-10T00:00:00Z",
+            "body": "```python\nimport matplotlib\n```",
+        }
+        core_bug = {
+            "number": 7034,
+            "title": "Edge-case rounding bug in numerical transform",
+            "state": "open",
+            "labels": [{"name": "bug"}],
+            "comments": 3,
+            "updated_at": "2026-12-10T00:00:00Z",
+            "body": "```python\nx = 1\n```",
+        }
+        # Legacy mode unchanged
+        assert scout.score_issue(roadmap, reference_time=ref_time).score == 35
+        # Extended mode demotes roadmap and WSL/Windows noise below clean core bug
+        s_road = scout.score_issue(roadmap, reference_time=ref_time, extended_signals=True)
+        s_wsl = scout.score_issue(wsl_bug, reference_time=ref_time, extended_signals=True)
+        s_core = scout.score_issue(core_bug, reference_time=ref_time, extended_signals=True)
+        assert s_road.score == 0
+        assert s_core.score > s_wsl.score
+
+    def test_summary_skips_bare_urls_bold_boilerplate_and_version_lines(self) -> None:
+        body = (
+            "**Title**\n\n"
+            "https://github.com/numpy/numpy/issues/15520\n\n"
+            "pytest version: 7.0.0\n\n"
+            "Actual concise description of the regression in collection."
+        )
+        summary = scout.extract_one_line_summary("Fallback title", body)
+        assert summary == "Actual concise description of the regression in collection."
+
+    def test_scout_repositories_continue_on_error_isolates_single_repo_failure(
+        self, ref_time: datetime
+    ) -> None:
+        class FlakyClient(scout.GitHubClient):
+            def fetch_open_issues(self, repo: str, per_page: int = 40, page: int = 1) -> list[dict]:
+                if repo == "broken/repo":
+                    raise RuntimeError("Network error contacting GitHub API: timed out")
+                return [
+                    {
+                        "number": 7,
+                        "title": "Clean issue",
+                        "state": "open",
+                        "labels": [{"name": "bug"}],
+                        "comments": 2,
+                        "updated_at": "2026-12-10T00:00:00Z",
+                        "body": "```python\nassert True\n```",
+                    }
+                ]
+
+            def fetch_issue_timeline(self, repo: str, issue_number: int) -> list[dict]:
+                return []
+
+        results = scout.scout_repositories(
+            repos=["broken/repo", "good/repo"],
+            per_repo_limit=2,
+            client=FlakyClient(token="dummy"),
+            reference_time=ref_time,
+            continue_on_error=True,
+        )
+        assert len(results) == 1
+        assert results[0].repo == "good/repo"
+
+        with pytest.raises(RuntimeError):
+            scout.scout_repositories(
+                repos=["broken/repo"],
+                per_repo_limit=2,
+                client=FlakyClient(token="dummy"),
+                reference_time=ref_time,
+                continue_on_error=True,
+            )
+
 
 class TestLiveSmoke:
     """Lightweight live smoke test against default GitHub repositories (top 5 per repo)."""

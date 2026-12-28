@@ -37,6 +37,25 @@ SCORE_DOCS_LABEL = 15
 SCORE_HELP_WANTED = 15
 SCORE_COMMENT_SWEET_SPOT = 15  # 2 <= comments <= 15
 SCORE_CODE_BLOCK = 20
+PENALTY_META_ISSUE = -35
+PENALTY_ENV_SPECIFIC = -20
+
+META_ISSUE_TITLE_PATTERNS: tuple[str, ...] = (
+    r"\broadmap\b",
+    r"\btracking issue\b",
+    r"\brelease checklist\b",
+    r"(?:^|\s)\[?meta\]?(?::|\s|$)",
+)
+ENV_SPECIFIC_TITLE_PATTERNS: tuple[str, ...] = (
+    r"\bwsl2?\b",
+    r"\bwin(?:dows)?\s*1[01]\b",
+    r"\bmacos\b",
+    r"\bconda\s+env\b",
+    r"\bdocker\b",
+)
+ENV_SPECIFIC_LABELS: frozenset[str] = frozenset(
+    {"platform windows", "platform macos", "os windows", "os macos", "wsl"}
+)
 
 RECENCY_TIERS: tuple[tuple[float, int, str], ...] = (
     (7.0, 20, "近 7 天内活跃更新"),
@@ -66,6 +85,9 @@ BOILERPLATE_HEADERS: frozenset[str] = frozenset(
         "system information",
         "version information",
         "additional context",
+        "title",
+        "bug report",
+        "issue description",
     }
 )
 
@@ -196,10 +218,19 @@ def extract_one_line_summary(title: str, body: Optional[str], max_len: int = 110
             line = re.sub(r"<[^>]+>", "", line)
             line = re.sub(r"\s+", " ", line).strip()
 
-            normalized_header = line.lower().rstrip(":： ")
-            if not line or normalized_header in BOILERPLATE_HEADERS:
+            stripped_emph = re.sub(r"^[`*_~]+|[`*_~]+$", "", line).strip()
+            normalized_header = stripped_emph.lower().rstrip(":： ")
+            if not stripped_emph or normalized_header in BOILERPLATE_HEADERS:
                 continue
-            if len(line) < 8:
+            if re.match(r"^https?://\S+$", stripped_emph, flags=re.IGNORECASE):
+                continue
+            if re.match(
+                r"^(?:pytest|python|os|platform|pip|numpy|scipy|xarray|sympy|networkx|optuna)\s+version\s*[:：]\s*\S+$",
+                stripped_emph,
+                flags=re.IGNORECASE,
+            ):
+                continue
+            if len(stripped_emph) < 8:
                 continue
 
             return _truncate_one_line(line, max_len=max_len)
@@ -379,6 +410,18 @@ def score_issue(
             score += SCORE_HELP_WANTED
             reasons.append(f"含 Help Wanted 标签 (+{SCORE_HELP_WANTED})")
 
+        title_lower = str(issue.get("title") or "").lower()
+        if any(re.search(pat, title_lower) for pat in META_ISSUE_TITLE_PATTERNS) or any(
+            nl in {"roadmap", "meta", "tracking"} for nl in norm_labels
+        ):
+            score += PENALTY_META_ISSUE
+            reasons.append(f"疑似 Roadmap/Meta 追踪贴 ({PENALTY_META_ISSUE})")
+        elif any(re.search(pat, title_lower) for pat in ENV_SPECIFIC_TITLE_PATTERNS) or any(
+            nl in ENV_SPECIFIC_LABELS for nl in norm_labels
+        ):
+            score += PENALTY_ENV_SPECIFIC
+            reasons.append(f"含特定平台/环境耦合 ({PENALTY_ENV_SPECIFIC})")
+
     comments = int(issue.get("comments", 0) or 0)
     if 2 <= comments <= 15:
         score += SCORE_COMMENT_SWEET_SPOT
@@ -403,6 +446,7 @@ def score_issue(
     else:
         updated_ts = 0.0
 
+    score = max(0, score)
     if not reasons:
         reasons.append("Open 且无活跃 PR 竞争（基础候选）")
 
@@ -579,6 +623,8 @@ class GitHubClient:
             raise GitHubAPIError(exc.code, err_body[:240] or str(exc.reason)) from exc
         except urllib.error.URLError as exc:
             raise RuntimeError(f"Network error contacting GitHub API: {exc.reason}") from exc
+        except (TimeoutError, OSError) as exc:
+            raise RuntimeError(f"Network error contacting GitHub API: {exc}") from exc
 
     def fetch_open_issues(self, repo: str, per_page: int = 40, page: int = 1) -> list[dict]:
         """Fetch a page of open issues (and PR entries) from /repos/{owner}/{repo}/issues."""
@@ -732,15 +778,20 @@ def scout_repositories(
     extended_signals: bool = False,
     skip_restricted_repos: bool = False,
     exclude_by_repo: Optional[dict[str, set[int]]] = None,
+    continue_on_error: bool = False,
 ) -> list[ScoredIssue]:
     """Scout multiple GitHub repositories and return globally sorted ScoredIssue results."""
     gh = client or GitHubClient(token=token)
     all_results: list[ScoredIssue] = []
+    last_error: Optional[Exception] = None
+    attempted = 0
+    succeeded = 0
 
     for raw_repo in repos:
         repo = raw_repo.strip().strip("/")
         if not repo:
             continue
+        attempted += 1
         if skip_restricted_repos:
             try:
                 recent_prs = gh.fetch_recent_pulls_all(repo, per_page=10)
@@ -749,19 +800,31 @@ def scout_repositories(
                         f"[skip] {repo}: recent PRs are collaborator/member-only (possible external PR restriction).",
                         file=sys.stderr,
                     )
+                    succeeded += 1
                     continue
             except (GitHubAPIError, RuntimeError):
                 pass
-        repo_issues = scout_repository(
-            client=gh,
-            repo=repo,
-            limit=per_repo_limit,
-            reference_time=reference_time,
-            exclude_assigned=exclude_assigned,
-            extended_signals=extended_signals,
-            exclude_numbers=(exclude_by_repo or {}).get(repo),
-        )
+        try:
+            repo_issues = scout_repository(
+                client=gh,
+                repo=repo,
+                limit=per_repo_limit,
+                reference_time=reference_time,
+                exclude_assigned=exclude_assigned,
+                extended_signals=extended_signals,
+                exclude_numbers=(exclude_by_repo or {}).get(repo),
+            )
+        except (GitHubAPIError, RuntimeError) as exc:
+            if not continue_on_error:
+                raise
+            last_error = exc
+            print(f"[warn] Skipping {repo} after error: {exc}", file=sys.stderr)
+            continue
+        succeeded += 1
         all_results.extend(repo_issues)
+
+    if continue_on_error and attempted > 0 and succeeded == 0 and last_error is not None:
+        raise last_error
 
     all_results.sort(
         key=lambda item: (item.score, item.updated_timestamp, item.number),
@@ -931,6 +994,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             exclude_assigned=args.unassigned_only,
             extended_signals=args.extended_signals,
             skip_restricted_repos=args.skip_restricted,
+            continue_on_error=len(repos) > 1,
         )
     except GitHubAPIError as exc:
         print(f"[error] {exc}", file=sys.stderr)
