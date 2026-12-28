@@ -784,6 +784,12 @@ def scout_repositories(
     attempted = 0
     succeeded = 0
 
+    normalized_excludes: dict[str, set[int]] = {}
+    for raw_key, nums in (exclude_by_repo or {}).items():
+        norm_key = raw_key.strip().strip("/").lower()
+        if norm_key and nums:
+            normalized_excludes.setdefault(norm_key, set()).update(nums)
+
     for raw_repo in repos:
         repo = raw_repo.strip().strip("/")
         if not repo:
@@ -809,7 +815,7 @@ def scout_repositories(
                 reference_time=reference_time,
                 exclude_assigned=exclude_assigned,
                 extended_signals=extended_signals,
-                exclude_numbers=(exclude_by_repo or {}).get(repo),
+                exclude_numbers=normalized_excludes.get(repo.lower()),
             )
         except (GitHubAPIError, RuntimeError) as exc:
             if not continue_on_error:

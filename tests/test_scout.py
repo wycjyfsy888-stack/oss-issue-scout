@@ -12,12 +12,12 @@ import scout
 FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "mock_issues.json"
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_dataset() -> dict:
     return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
 
 
-@pytest.fixture()
+@pytest.fixture
 def ref_time(mock_dataset: dict) -> datetime:
     dt = scout.parse_github_datetime(mock_dataset["reference_time"])
     assert dt is not None
@@ -182,7 +182,8 @@ class TestAuthAndMarkdownExport:
         assert out_path.exists()
         assert "https://github.com/networkx/networkx/issues/101" in content
         assert "nx.shortest_path raises KeyError on empty weighted MultiDiGraph" in content
-        assert "`Good First Issue`" in content and "`bug`" in content
+        assert "`Good First Issue`" in content
+        assert "`bug`" in content
         assert "**推荐理由**" in content
         assert "**一句话摘要**" in content
         # Template comment and header should be stripped from the one-line summary
@@ -383,6 +384,44 @@ class TestEnhancedScreeningFeatures:
                 reference_time=ref_time,
                 continue_on_error=True,
             )
+
+    def test_scout_repositories_exclude_by_repo_is_case_insensitive(
+        self, ref_time: datetime
+    ) -> None:
+        class MixedCaseClient(scout.GitHubClient):
+            def fetch_open_issues(self, repo: str, per_page: int = 40, page: int = 1) -> list[dict]:
+                return [
+                    {
+                        "number": 101,
+                        "title": "Muted issue",
+                        "state": "open",
+                        "labels": [{"name": "bug"}],
+                        "comments": 3,
+                        "updated_at": "2026-12-10T00:00:00Z",
+                        "body": "```python\nx = 1\n```",
+                    },
+                    {
+                        "number": 102,
+                        "title": "Kept issue",
+                        "state": "open",
+                        "labels": [{"name": "bug"}],
+                        "comments": 3,
+                        "updated_at": "2026-12-10T00:00:00Z",
+                        "body": "```python\nx = 2\n```",
+                    },
+                ]
+
+            def fetch_issue_timeline(self, repo: str, issue_number: int) -> list[dict]:
+                return []
+
+        results = scout.scout_repositories(
+            repos=["Textualize/rich"],
+            per_repo_limit=5,
+            client=MixedCaseClient(token="dummy"),
+            reference_time=ref_time,
+            exclude_by_repo={"textualize/rich": {101}},
+        )
+        assert [item.number for item in results] == [102]
 
 
 class TestLiveSmoke:
