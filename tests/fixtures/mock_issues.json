@@ -1,0 +1,158 @@
+{
+  "reference_time": "2026-12-12T08:00:00Z",
+  "repo": "networkx/networkx",
+  "issues": [
+    {
+      "number": 101,
+      "title": "nx.shortest_path raises KeyError on empty weighted MultiDiGraph",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/issues/101",
+      "labels": [
+        {"name": "Good First Issue"},
+        {"name": "bug"}
+      ],
+      "comments": 5,
+      "updated_at": "2026-12-10T10:00:00Z",
+      "body": "<!-- Issue template comment -->\n### Describe the bug\nCalling `nx.shortest_path` on an empty weighted MultiDiGraph raises an unexpected `KeyError` instead of `NodeNotFound`.\n\n```python\nimport networkx as nx\nG = nx.MultiDiGraph()\nnx.shortest_path(G, 'a', 'b', weight='w')\n```"
+    },
+    {
+      "number": 102,
+      "title": "simplify() drops assumptions on dummy symbols in piecewise expression",
+      "state": "open",
+      "html_url": "https://github.com/sympy/sympy/issues/102",
+      "labels": [
+        {"name": "Easy to Fix"}
+      ],
+      "comments": 15,
+      "updated_at": "2026-11-25T12:00:00Z",
+      "body": "### Description\nWhen simplifying a Piecewise expression with positive Dummy symbols, the positivity assumption is lost.\n\n>>> from sympy import Dummy, Piecewise\n>>> x = Dummy('x', positive=True)"
+    },
+    {
+      "number": 103,
+      "title": "Inconsistent return type in degree_centrality for singleton graph",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/issues/103",
+      "labels": [
+        {"name": "type: Bug fix"}
+      ],
+      "comments": 2,
+      "updated_at": "2026-10-20T09:30:00Z",
+      "body": "For a single-node graph `nx.Graph([(1, 1)])`, degree centrality returns `1.0` instead of normalized float."
+    },
+    {
+      "number": 104,
+      "title": "Old feature request without labels or recent discussion",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/issues/104",
+      "labels": [
+        {"name": "enhancement"}
+      ],
+      "comments": 1,
+      "updated_at": "2025-12-01T00:00:00Z",
+      "body": "It would be nice to support custom layout callbacks in planar drawing."
+    },
+    {
+      "number": 105,
+      "title": "Heavily debated API redesign with 28 comments",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/issues/105",
+      "labels": [
+        {"name": "bug"}
+      ],
+      "comments": 28,
+      "updated_at": "2026-07-01T00:00:00Z",
+      "body": "Long discussion about breaking API changes without consensus."
+    },
+    {
+      "number": 201,
+      "title": "Already closed bug with Good First Issue label",
+      "state": "closed",
+      "html_url": "https://github.com/networkx/networkx/issues/201",
+      "labels": [
+        {"name": "Good First Issue"},
+        {"name": "bug"}
+      ],
+      "comments": 4,
+      "updated_at": "2026-12-11T08:00:00Z",
+      "body": "```python\nprint('already fixed')\n```"
+    },
+    {
+      "number": 202,
+      "title": "Fix shortest_path bug (this item is actually a Pull Request)",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/pull/202",
+      "pull_request": {
+        "url": "https://api.github.com/repos/networkx/networkx/pulls/202",
+        "html_url": "https://github.com/networkx/networkx/pull/202"
+      },
+      "labels": [
+        {"name": "bug"}
+      ],
+      "comments": 3,
+      "updated_at": "2026-12-11T09:00:00Z",
+      "body": "Fixes bug."
+    },
+    {
+      "number": 203,
+      "title": "Open issue that already has an active open PR working on it",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/issues/203",
+      "labels": [
+        {"name": "Good First Issue"},
+        {"name": "bug"}
+      ],
+      "comments": 6,
+      "updated_at": "2026-12-11T15:00:00Z",
+      "body": "```python\nimport networkx as nx\n```"
+    },
+    {
+      "number": 106,
+      "title": "Open issue whose previous PR was abandoned and closed",
+      "state": "open",
+      "html_url": "https://github.com/networkx/networkx/issues/106",
+      "labels": [
+        {"name": "Good First Issue"}
+      ],
+      "comments": 4,
+      "updated_at": "2026-08-01T00:00:00Z",
+      "body": "Previous contributor closed their stale PR so this is up for grabs again."
+    }
+  ],
+  "timelines": {
+    "101": [],
+    "102": [],
+    "103": [],
+    "104": [],
+    "105": [],
+    "203": [
+      {
+        "event": "cross-referenced",
+        "source": {
+          "type": "issue",
+          "issue": {
+            "number": 999,
+            "state": "open",
+            "pull_request": {
+              "url": "https://api.github.com/repos/networkx/networkx/pulls/999"
+            }
+          }
+        }
+      }
+    ],
+    "106": [
+      {
+        "event": "cross-referenced",
+        "source": {
+          "type": "issue",
+          "issue": {
+            "number": 888,
+            "state": "closed",
+            "pull_request": {
+              "url": "https://api.github.com/repos/networkx/networkx/pulls/888"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
