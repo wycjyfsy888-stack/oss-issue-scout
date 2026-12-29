@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>oss-issue-scout — Live Unclaimed Pure-Python OSS Issue Board</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --fg: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --green: #10b981; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    header { max-width: 1080px; margin: 0 auto; padding: 38px 20px 18px; }
+    h1 { margin: 0 0 8px; font-size: 2rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 0 0 14px; font-size: 1.02rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; font-size: 0.9rem; color: var(--muted); }
+    .badge { background: #0c4a6e; color: #bae6fd; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 0.82rem; }
+    .repos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .repo-pill { background: #1e293b; border: 1px solid var(--border); color: #cbd5e1; padding: 2px 9px; border-radius: 6px; font-size: 0.8rem; font-family: ui-monospace, monospace; }
+    .cmd { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-family: ui-monospace, monospace; font-size: 0.85rem; color: #7dd3fc; overflow-x: auto; }
+    main { max-width: 1080px; margin: 0 auto; padding: 10px 20px 56px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.15s ease; }
+    .card:hover { border-color: var(--accent); }
+    .card-top { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; }
+    .rank { color: var(--accent); font-weight: 700; }
+    .repo { font-family: ui-monospace, monospace; color: #cbd5e1; }
+    .score { margin-left: auto; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    h3 { margin: 0; font-size: 1.03rem; line-height: 1.35; }
+    h3 a { color: var(--fg); text-decoration: none; }
+    h3 a:hover { color: var(--accent); text-decoration: underline; }
+    .summary { margin: 0; color: #cbd5e1; font-size: 0.88rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { background: #334155; color: #e2e8f0; padding: 2px 7px; border-radius: 5px; font-size: 0.76rem; }
+    .reasons { margin: auto 0 0; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.15); color: var(--muted); font-size: 0.8rem; }
+    .empty { grid-column: 1 / -1; background: var(--card); border: 1px dashed var(--border); padding: 28px; border-radius: 12px; color: var(--muted); text-align: center; }
+    footer { max-width: 1080px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 0.85rem; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>oss-issue-scout · Live Pure-Python OSS Board</h1>
+    <p class="sub">Auto-updated daily radar of unclaimed, zero-competing-PR issues across high-prestige Python scientific &amp; core repositories.</p>
+    <div class="meta">
+      <span class="badge">Updated 2026-12-29 12:39 UTC</span>
+      <span>8 verified candidate(s)</span>
+      <span>Zero runtime dependencies</span>
+    </div>
+    <div class="repos"><span class="repo-pill">networkx/networkx</span> <span class="repo-pill">sympy/sympy</span> <span class="repo-pill">pydata/xarray</span> <span class="repo-pill">optuna/optuna</span> <span class="repo-pill">pytest-dev/pytest</span> <span class="repo-pill">Textualize/rich</span> <span class="repo-pill">fastapi/typer</span> <span class="repo-pill">encode/httpx</span></div>
+    <div class="cmd">$ uvx --from git+https://github.com/wycjyfsy888-stack/oss-issue-scout.git oss-issue-scout --watchlist pure-python --use-gh-token --unassigned-only --extended-signals --skip-restricted --limit 3</div>
+  </header>
+  <main>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#1</span>
+          <span class="repo">pytest-dev/pytest#9614</span>
+          <span class="score">Score 75</span>
+        </div>
+        <h3><a href="https://github.com/pytest-dev/pytest/issues/9614" target="_blank" rel="noopener">session.testscollected misnomer</a></h3>
+        <p class="summary">In hookspec.py</p>
+        <div class="tags"><span class="tag">type: bug</span></div>
+        <p class="reasons">含 bug 标签 (+20) · 评论数适中（5 条，+15） · 含代码块/复现示例 (+20) · Updated 2026-12-28</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#2</span>
+          <span class="repo">optuna/optuna#7034</span>
+          <span class="score">Score 70</span>
+        </div>
+        <h3><a href="https://github.com/optuna/optuna/issues/7034" target="_blank" rel="noopener">Edge-case bugs in _untransform_numerical_param: integer midpoint rounding, IntDistribution(log=True) with transform_log=False, large FloatDistribution.high, and single log-float round-trip</a></h3>
+        <p class="summary">As a follow-up to #6998, _untransform_numerical_param in optuna/_transform.py should: (1) avoid rounding va...</p>
+        <div class="tags"><span class="tag">bug</span></div>
+        <p class="reasons">含 bug 标签 (+20) · 评论数适中（2 条，+15） · 含代码块/复现示例 (+20) · Updated 2026-12-18</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#3</span>
+          <span class="repo">sympy/sympy#32070</span>
+          <span class="score">Score 55</span>
+        </div>
+        <h3><a href="https://github.com/sympy/sympy/issues/32070" target="_blank" rel="noopener">I made a drop-in Rust backend for SymPy that is 20x faster with Rubi integration support.</a></h3>
+        <p class="summary">I&#x27;m sure an issue is not the best way to post this, but I wanted to apprise the SymPy team of what I&#x27;ve don...</p>
+        <div class="tags"></div>
+        <p class="reasons">评论数适中（2 条，+15） · 含代码块/复现示例 (+20) · 近 7 天内活跃更新 (+20) · Updated 2026-12-29</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#4</span>
+          <span class="repo">networkx/networkx#9149</span>
+          <span class="score">Score 55</span>
+        </div>
+        <h3><a href="https://github.com/networkx/networkx/issues/9149" target="_blank" rel="noopener">`G.degree(&quot;foo&quot;)` can return a view over individual characters</a></h3>
+        <p class="summary">`G.degree(nbunch)` has a value-dependent return type.</p>
+        <div class="tags"><span class="tag">Question</span></div>
+        <p class="reasons">评论数适中（3 条，+15） · 含代码块/复现示例 (+20) · 近 7 天内活跃更新 (+20) · Updated 2026-12-28</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#5</span>
+          <span class="repo">pytest-dev/pytest#6678</span>
+          <span class="score">Score 55</span>
+        </div>
+        <h3><a href="https://github.com/pytest-dev/pytest/issues/6678" target="_blank" rel="noopener">Pytest using matplotlib finding numpy in local Win10 env when run in WSL environment.</a></h3>
+        <p class="summary">I&#x27;m running pytest on a project in WSL Ubuntu, and I&#x27;m getting an error with numpy.</p>
+        <div class="tags"><span class="tag">type: bug</span> <span class="tag">topic: collection</span> <span class="tag">platform: windows</span></div>
+        <p class="reasons">含 bug 标签 (+20) · 含特定平台/环境耦合 (-20) · 评论数适中（3 条，+15） · Updated 2026-12-28</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#6</span>
+          <span class="repo">networkx/networkx#7579</span>
+          <span class="score">Score 55</span>
+        </div>
+        <h3><a href="https://github.com/networkx/networkx/issues/7579" target="_blank" rel="noopener">Cycle basis for directed graphs</a></h3>
+        <p class="summary">`cycle_basis` and `minimum_cycle_basis` appear to not work for digraphs.</p>
+        <div class="tags"><span class="tag">type: Enhancements</span> <span class="tag">Question</span></div>
+        <p class="reasons">评论数适中（5 条，+15） · 含代码块/复现示例 (+20) · 近 7 天内活跃更新 (+20) · Updated 2026-12-24</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#7</span>
+          <span class="repo">networkx/networkx#6475</span>
+          <span class="score">Score 45</span>
+        </div>
+        <h3><a href="https://github.com/networkx/networkx/issues/6475" target="_blank" rel="noopener">Implementation of Knotty Centrality measure</a></h3>
+        <p class="summary">There was an effort 11 years ago (!) to add Knotty Centrality to NetworkX (https://github.com/networkx/netw...</p>
+        <div class="tags"><span class="tag">New feature</span> <span class="tag">type: Enhancements</span></div>
+        <p class="reasons">评论数适中（3 条，+15） · 含代码块/复现示例 (+20) · 近 90 天内有更新 (+10) · Updated 2026-11-26</p>
+      </article>
+      <article class="card">
+        <div class="card-top">
+          <span class="rank">#8</span>
+          <span class="repo">fastapi/typer#678</span>
+          <span class="score">Score 0</span>
+        </div>
+        <h3><a href="https://github.com/fastapi/typer/issues/678" target="_blank" rel="noopener">🚀 Roadmap</a></h3>
+        <p class="summary">This is a tentative roadmap, I will update it as things evolve.</p>
+        <div class="tags"></div>
+        <p class="reasons">疑似 Roadmap/Meta 追踪贴 (-35) · 评论数适中（5 条，+15） · 近 7 天内活跃更新 (+20) · Updated 2026-12-26</p>
+      </article>
+  </main>
+  <footer>
+    Powered by <a href="https://github.com/wycjyfsy888-stack/oss-issue-scout">oss-issue-scout</a> (MIT) · Companion tools:
+    <a href="https://github.com/wycjyfsy888-stack/figgate">figgate</a> &amp;
+    <a href="https://github.com/wycjyfsy888-stack/OptiVis-Toolkit">OptiVis-Toolkit</a>.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oss-issue-scout"
+version = "1.1.0"
+description = "Zero-dependency Python CLI & Agent Skill that finds unclaimed, high-merge-probability GitHub issues across pure-Python scientific libraries and filters collaborator-restricted repos."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "Far (wycjyfsy888-stack)" },
+]
+keywords = [
+    "github",
+    "open-source",
+    "good-first-issue",
+    "cli",
+    "pydata",
+    "agent-skills",
+    "developer-tools",
+    "python",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://wycjyfsy888-stack.github.io/oss-issue-scout/"
+Repository = "https://github.com/wycjyfsy888-stack/oss-issue-scout"
+Issues = "https://github.com/wycjyfsy888-stack/oss-issue-scout/issues"
+
+[project.scripts]
+oss-issue-scout = "scout:main"
+
+[tool.setuptools]
+py-modules = ["scout", "generate_board"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
