@@ -1,0 +1,35 @@
+name: Update Live Issue Board
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh docs/index.html live PyData issue board
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python generate_board.py --output docs/index.html --per-repo 3 --top 15
+
+      - name: Commit updated board if changed
+        run: |
+          if [ -n "$(git status --porcelain docs/index.html)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/index.html
+            git commit -m "chore(board): refresh daily pure-Python OSS issue board"
+            git push
+          fi
