@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "oss-issue-scout"
+name = "pydata-issue-scout"
 version = "1.1.0"
 description = "Zero-dependency Python CLI & Agent Skill that finds unclaimed, high-merge-probability GitHub issues across pure-Python scientific libraries and filters collaborator-restricted repos."
 readme = "README.md"
@@ -41,6 +41,7 @@ Repository = "https://github.com/wycjyfsy888-stack/oss-issue-scout"
 Issues = "https://github.com/wycjyfsy888-stack/oss-issue-scout/issues"
 
 [project.scripts]
+pydata-issue-scout = "scout:main"
 oss-issue-scout = "scout:main"
 
 [tool.setuptools]
